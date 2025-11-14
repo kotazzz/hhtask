@@ -1,0 +1,15 @@
+[project]
+name = "hhtask"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "aerich>=0.9.2",
+    "asyncpg>=0.30.0",
+    "bcrypt>=5.0.0",
+    "fastapi>=0.121.2",
+    "pyjwt>=2.10.1",
+    "python-dotenv>=1.2.1",
+    "tortoise-orm>=0.25.1",
+]
