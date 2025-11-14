@@ -1,10 +1,6 @@
 services:
   postgres:
     image: postgres:16-alpine
-    environment:
-      POSTGRES_USER: hhtask_user
-      POSTGRES_PASSWORD: hhtask_password
-      POSTGRES_DB: hhtask_db
     ports:
       - "5432:5432"
     volumes:
@@ -12,15 +8,6 @@ services:
 
   app:
     build: .
-    environment:
-      DATABASE_URL: postgres://hhtask_user:hhtask_password@postgres:5432/hhtask_db
-      JWT_SECRET_KEY: dev-secret-key-change-in-production-please
-      JWT_ALGORITHM: HS256
-      ACCESS_TOKEN_EXPIRE_MINUTES: 30
-      REFRESH_TOKEN_EXPIRE_DAYS: 7
-      APP_HOST: 0.0.0.0
-      APP_PORT: 8000
-      DEBUG: "True"
     ports:
       - "8000:8000"
     depends_on:
