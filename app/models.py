@@ -9,9 +9,9 @@ class PermissionActions(IntFlag):
 
 
 class User(Model):
-    id = fields.IntField(pk=True)
-    username = fields.CharField(max_length=50, unique=True, index=True)
-    email = fields.CharField(max_length=100, unique=True, index=True)
+    id = fields.IntField(primary_key=True)
+    username = fields.CharField(max_length=50, unique=True, db_index=True)
+    email = fields.CharField(max_length=100, unique=True, db_index=True)
     hashed_password = fields.CharField(max_length=255)
     token_version = fields.IntField(default=0)
     is_active = fields.BooleanField(default=True)
@@ -30,7 +30,7 @@ class User(Model):
 
 
 class Role(Model):
-    id = fields.IntField(pk=True)
+    id = fields.IntField(primary_key=True)
     name = fields.CharField(max_length=50, unique=True)
     description = fields.TextField(null=True)
     created_at = fields.DatetimeField(auto_now_add=True)
@@ -48,7 +48,7 @@ class Role(Model):
 
 
 class Resource(Model):
-    id = fields.IntField(pk=True)
+    id = fields.IntField(primary_key=True)
     name = fields.CharField(max_length=50, unique=True)
     description = fields.TextField(null=True)
     created_at = fields.DatetimeField(auto_now_add=True)
@@ -64,7 +64,7 @@ class Resource(Model):
 
 
 class Permission(Model):
-    id = fields.IntField(pk=True)
+    id = fields.IntField(primary_key=True)
 
     created_at = fields.DatetimeField(auto_now_add=True)
     updated_at = fields.DatetimeField(auto_now=True)
