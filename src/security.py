@@ -46,6 +46,7 @@ def decode_token(token: str, *, verify_exp: bool = True) -> Dict[str, Any]:
 def create_access_token(
     subject: Subject,
     *,
+    token_version: int,
     expires_delta: Optional[timedelta] = None,
     extra_claims: Optional[Dict[str, Any]] = None,
 ) -> str:
@@ -53,6 +54,7 @@ def create_access_token(
     payload: Dict[str, Any] = {
         "sub": str(subject),
         "type": "access",
+        "tv": int(token_version),  # token version claim
         "iat": int(_utcnow().timestamp()),
         "exp": expire,
     }
@@ -64,6 +66,7 @@ def create_access_token(
 def create_refresh_token(
     subject: Subject,
     *,
+    token_version: int,
     expires_delta: Optional[timedelta] = None,
     extra_claims: Optional[Dict[str, Any]] = None,
 ) -> str:
@@ -71,6 +74,7 @@ def create_refresh_token(
     payload: Dict[str, Any] = {
         "sub": str(subject),
         "type": "refresh",
+        "tv": int(token_version),  # token version claim
         "iat": int(_utcnow().timestamp()),
         "exp": expire,
     }
@@ -79,9 +83,21 @@ def create_refresh_token(
     return _encode_jwt(payload)
 
 
-def create_token_pair(subject: Subject, *, extra_claims: Optional[Dict[str, Any]] = None) -> Dict[str, str]:
+def create_token_pair(
+    subject: Subject,
+    *,
+    token_version: int,
+    extra_claims: Optional[Dict[str, Any]] = None,
+) -> Dict[str, str]:
     return {
-        "access_token": create_access_token(subject, extra_claims=extra_claims),
-        "refresh_token": create_refresh_token(subject, extra_claims=extra_claims),
+        "access_token": create_access_token(subject, token_version=token_version, extra_claims=extra_claims),
+        "refresh_token": create_refresh_token(subject, token_version=token_version, extra_claims=extra_claims),
         "token_type": "bearer",
     }
+
+
+def is_token_version_valid(decoded_token: Dict[str, Any], current_version: int) -> bool:
+    try:
+        return int(decoded_token.get("tv")) == int(current_version)
+    except Exception:
+        return False
