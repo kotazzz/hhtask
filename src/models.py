@@ -1,5 +1,11 @@
+from enum import IntFlag, auto
 from tortoise import fields
 from tortoise.models import Model
+
+class PermissionActions(IntFlag):
+    READ = auto()
+    WRITE = auto()
+    DELETE = auto()
 
 
 class User(Model):
@@ -70,10 +76,13 @@ class Permission(Model):
     resource: fields.ForeignKeyRelation[Resource] = fields.ForeignKeyField(
         "models.Resource", related_name="permissions", on_delete=fields.CASCADE
     )
+
+    actions = fields.IntField()
     
     class Meta:
         table = "permissions"
         unique_together = (("role", "resource"),)
     
     def __str__(self):
-        return f"Permission: {self.role.name} -> {self.resource.name} ({self.actions})"
+        actions = PermissionActions(self.actions).name
+        return f"Permission: {self.role.name} -> {self.resource.name} [{actions}]"
