@@ -3,6 +3,7 @@ import pytest
 from app.models import Resource, Permission, User
 from app.service import DEFAULT_ADMIN_ROLE, DEFAULT_USER_ROLE
 from app import service
+from app.security import decode_token
 
 
 @pytest.mark.asyncio
@@ -49,3 +50,27 @@ async def test_issue_token_pair_returns_tokens(db):
 	assert "refresh_token" in tokens
 	assert isinstance(tokens["access_token"], str)
 	assert isinstance(tokens["refresh_token"], str)
+
+
+@pytest.mark.asyncio
+async def test_profile_crud_and_password_change_and_refresh(db):
+	await Resource.create(name="inventory")
+	user = await service.register_user("mark", "mark@example.com", "pass1234")
+	profile = await service.get_user_profile(user.id)
+	assert profile.username == "mark"
+	updated = await service.update_user_profile(user.id, username="mark2")
+	assert updated.username == "mark2"
+	# second update with same username is a no-op
+	updated_again = await service.update_user_profile(user.id, username="mark2")
+	assert updated_again.username == "mark2"
+	new_tokens = await service.change_user_password(user.id, "pass1234", "newpass123")
+	dec = decode_token(new_tokens["access_token"])  # ensure token version updated
+	user = await User.get(id=user.id)  # refresh instance to see updated token_version
+	assert dec["tv"] == user.token_version
+	refreshed = await service.refresh_tokens(new_tokens["refresh_token"])
+	assert refreshed["token_type"] == "bearer"
+	await service.soft_delete_user(user.id)
+	with pytest.raises(ValueError):
+		await service.get_user_profile(user.id)
+	with pytest.raises(ValueError):
+		await service.refresh_tokens(new_tokens["refresh_token"])  # inactive now
