@@ -13,3 +13,13 @@ body {
     color-scheme: dark;
   }
 }
+
+/* App layout helpers */
+.container {
+  max-width: 1024px;
+}
+
+/* Minimal avatar fallback */
+.avatar-initial {
+  @apply inline-flex items-center justify-center rounded-full bg-gray-200 dark:bg-gray-800 text-gray-700 dark:text-gray-200;
+}
