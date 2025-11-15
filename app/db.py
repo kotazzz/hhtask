@@ -1,5 +1,5 @@
 from tortoise import Tortoise
-from src.config import settings
+from app.config import settings
 
 
 TORTOISE_ORM = {
@@ -8,7 +8,7 @@ TORTOISE_ORM = {
     },
     "apps": {
         "models": {
-            "models": ["src.models", "aerich.models"],
+            "models": ["app.models", "aerich.models"],
             "default_connection": "default",
         }
     },

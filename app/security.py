@@ -4,7 +4,7 @@ from typing import Any, Dict, Optional, Union
 import bcrypt
 import jwt
 
-from src.config import settings
+from app.config import settings
 
 
 Subject = Union[str, int]

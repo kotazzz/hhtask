@@ -10,7 +10,7 @@ RUN pip install --no-cache-dir .
 
 # Копируем код приложения
 COPY main.py ./ 
-COPY src/ ./src/
+COPY app/ ./app/
 
 # Создаем пользователя
 RUN useradd -m -u 1000 appuser && chown -R appuser:appuser /app

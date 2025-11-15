@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, status
 
-from src import schemas, service
+from app import schemas, service
 
 
 router = APIRouter(prefix="/auth")

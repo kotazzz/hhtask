@@ -21,7 +21,7 @@
 
 ```
 hhtask/
-├── src/
+├── app/
 │   ├── models.py       # Модели БД (User, Role, Resource, Permission)
 │   ├── db.py          # Настройка подключения к БД
 │   ├── config.py      # Конфигурация приложения

@@ -1,7 +1,7 @@
 from typing import Dict
 
-from src.models import Permission, PermissionActions, Resource, Role, User
-from src.security import create_token_pair, get_password_hash, verify_password
+from app.models import Permission, PermissionActions, Resource, Role, User
+from app.security import create_token_pair, get_password_hash, verify_password
 
 DEFAULT_USER_ROLE = "User"
 DEFAULT_ADMIN_ROLE = "Admin"

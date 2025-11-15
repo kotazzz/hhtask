@@ -2,9 +2,9 @@ from fastapi import FastAPI
 from contextlib import asynccontextmanager
 import uvicorn
 
-from src.db import init_db, close_db
-from src.config import settings
-from src.views import router as auth_router
+from app.db import init_db, close_db
+from app.config import settings
+from app.views import router as auth_router
 
 
 @asynccontextmanager

@@ -16,7 +16,7 @@ dependencies = [
 ]
 
 [tool.aerich]
-tortoise_orm = "src.db.TORTOISE_ORM"
+tortoise_orm = "app.db.TORTOISE_ORM"
 location = "./migrations"
 src_folder = "./."
 
