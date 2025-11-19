@@ -18,7 +18,7 @@ export interface Permission {
   id: number;
   role_id: number;
   resource_id: number;
-  actions: string[];
+  actions: number;
   created_at: string;
   updated_at: string;
 }

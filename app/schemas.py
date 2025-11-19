@@ -112,3 +112,13 @@ ResourceListResponse = Paginated[ResourceResponse]
 RoleListResponse = Paginated[RoleResponse]
 PermissionListResponse = Paginated[PermissionResponse]
 UserAdminListResponse = Paginated[UserAdminResponse]
+
+
+class PermissionActionSchema(BaseModel):
+    value: int
+    label: str
+    key: str
+
+
+class PermissionActionsResponse(BaseModel):
+    actions: list[PermissionActionSchema]

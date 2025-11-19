@@ -24,7 +24,7 @@ export default function UsersList() {
       fields={[
         { key: "username", label: "Username", type: "text", required: true },
         { key: "email", label: "Email", type: "email", required: true },
-        { key: "password", label: "Password", type: "password", required: true },
+        { key: "password", label: "Password", type: "password", requiredOnCreate: true },
         { 
           key: "role_id", 
           label: "Role", 

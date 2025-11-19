@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app import schemas, service
 from app.dependencies import require_super_admin
-from app.models import Permission, Resource, Role, User
+from app.models import Permission, PermissionActions, Resource, Role, User
 
 ERROR_STATUS_MAP = {
     "not_found": status.HTTP_404_NOT_FOUND,
@@ -174,6 +174,25 @@ permissions_router = APIRouter(
     tags=["permissions"],
     dependencies=[Depends(require_super_admin)],
 )
+
+
+@permissions_router.get("/actions", response_model=schemas.PermissionActionsResponse)
+async def get_permission_actions():
+    """Получить список доступных прав доступа с читаемыми именами"""
+    action_names = {
+        PermissionActions.READ: "Чтение",
+        PermissionActions.WRITE: "Запись",
+        PermissionActions.DELETE: "Удаление",
+    }
+    actions = [
+        schemas.PermissionActionSchema(
+            value=action.value,
+            label=action_names.get(action, action.name),
+            key=action.name,
+        )
+        for action in PermissionActions
+    ]
+    return schemas.PermissionActionsResponse(actions=actions)
 
 
 @permissions_router.post("", response_model=schemas.PermissionResponse, status_code=status.HTTP_201_CREATED)

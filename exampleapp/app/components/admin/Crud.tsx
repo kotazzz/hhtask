@@ -17,9 +17,11 @@ interface FieldOption {
 interface Field<T> {
   key: keyof T | string; // string for fields not in T but in payload (e.g. password)
   label: string;
-  type: "text" | "number" | "email" | "password" | "select" | "checkbox";
+  type: "text" | "number" | "email" | "password" | "select" | "checkbox" | "custom";
   options?: FieldOption[];
   required?: boolean;
+  requiredOnCreate?: boolean; // Required only when creating, optional when editing
+  render?: (value: any, onChange: (newValue: any) => void) => React.ReactNode;
 }
 
 interface CrudPageProps<T> {
@@ -90,7 +92,12 @@ export function CrudPage<T extends { id: number }>({
     e.preventDefault();
     setError("");
     try {
-      const payload = transformPayload ? transformPayload(formData) : formData;
+      let payload = transformPayload ? transformPayload(formData) : formData;
+      // Remove empty password fields when editing
+      if (editingItem && payload.password === "") {
+        const { password, ...rest } = payload;
+        payload = rest;
+      }
       if (editingItem) {
         await api.put(`${apiPath}/${editingItem.id}`, payload);
       } else {
@@ -201,14 +208,18 @@ export function CrudPage<T extends { id: number }>({
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   {field.label}
                 </label>
-                {field.type === "select" ? (
+                {field.type === "custom" && field.render ? (
+                  field.render(formData[field.key], (newValue) =>
+                    setFormData({ ...formData, [field.key]: newValue })
+                  )
+                ) : field.type === "select" ? (
                   <select
                     value={formData[field.key] || ""}
                     onChange={(e) =>
                       setFormData({ ...formData, [field.key]: e.target.value })
                     }
                     className="w-full rounded-md border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm p-2 border"
-                    required={field.required}
+                    required={field.requiredOnCreate ? !editingItem : field.required}
                   >
                     <option value="">Select...</option>
                     {field.options?.map((opt) => (
@@ -233,8 +244,9 @@ export function CrudPage<T extends { id: number }>({
                     onChange={(e) =>
                       setFormData({ ...formData, [field.key]: e.target.value })
                     }
+                    placeholder={field.type === "password" && editingItem ? "Оставьте пустым, чтобы не менять" : ""}
                     className="w-full rounded-md border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm p-2 border"
-                    required={field.required}
+                    required={field.requiredOnCreate ? !editingItem : field.required}
                   />
                 )}
               </div>
