@@ -1,43 +1,50 @@
 import { useEffect, useState } from "react";
+import { CrudPage } from "~/components/admin/Crud";
 import api from "~/lib/axios";
-import type { ListResponse, Permission } from "~/types/admin";
+import type { ListResponse, Permission, Resource, Role } from "~/types/admin";
 
 export default function PermissionsList() {
-  const [data, setData] = useState<ListResponse<Permission> | null>(null);
-  const [error, setError] = useState<string>("");
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [resources, setResources] = useState<Resource[]>([]);
 
   useEffect(() => {
-    api.get<ListResponse<Permission>>("/permissions")
-      .then((res) => setData(res.data))
-      .catch((err) => setError(err.message));
+    api.get<ListResponse<Role>>("/roles").then((res) => setRoles(res.data.items));
+    api.get<ListResponse<Resource>>("/resources").then((res) => setResources(res.data.items));
   }, []);
 
-  if (error) return <div className="text-red-500">Error: {error}</div>;
-  if (!data) return <div>Loading...</div>;
-
   return (
-    <div>
-      <h2 className="text-xl font-semibold mb-4">Permissions</h2>
-      <table className="min-w-full border-collapse border border-gray-200">
-        <thead>
-          <tr className="bg-gray-100">
-            <th className="border p-2 text-left">ID</th>
-            <th className="border p-2 text-left">Role ID</th>
-            <th className="border p-2 text-left">Resource ID</th>
-            <th className="border p-2 text-left">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.items.map((item) => (
-            <tr key={item.id}>
-              <td className="border p-2">{item.id}</td>
-              <td className="border p-2">{item.role_id}</td>
-              <td className="border p-2">{item.resource_id}</td>
-              <td className="border p-2">{item.actions.join(", ")}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <CrudPage<Permission>
+      title="Permissions"
+      apiPath="/permissions"
+      columns={[
+        { key: "id", label: "ID" },
+        { key: "role_id", label: "Role", render: (p) => roles.find(r => r.id === p.role_id)?.name || p.role_id },
+        { key: "resource_id", label: "Resource", render: (p) => resources.find(r => r.id === p.resource_id)?.name || p.resource_id },
+        { key: "actions", label: "Actions", render: (p) => Array.isArray(p.actions) ? p.actions.join(", ") : p.actions },
+      ]}
+      fields={[
+        { 
+          key: "role_id", 
+          label: "Role", 
+          type: "select", 
+          required: true,
+          options: roles.map(r => ({ label: r.name, value: r.id }))
+        },
+        { 
+          key: "resource_id", 
+          label: "Resource", 
+          type: "select", 
+          required: true,
+          options: resources.map(r => ({ label: r.name, value: r.id }))
+        },
+        { key: "actions", label: "Actions (Int Mask)", type: "number", required: true },
+      ]}
+      transformPayload={(data) => ({
+        ...data,
+        role_id: Number(data.role_id),
+        resource_id: Number(data.resource_id),
+        actions: Number(data.actions),
+      })}
+    />
   );
 }

@@ -38,6 +38,13 @@ function Navigation() {
         </li>
         {isAuthenticated ? (
           <>
+            {user?.role === "SuperAdmin" && (
+              <li>
+                <Link to="/admin/resources" className="text-sm text-gray-700 dark:text-gray-300 hover:underline font-semibold">
+                  Admin
+                </Link>
+              </li>
+            )}
             <li>
               <Link to="/profile" className="text-sm text-gray-700 dark:text-gray-300 hover:underline">
                 Профиль
