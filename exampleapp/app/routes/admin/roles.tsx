@@ -4,16 +4,16 @@ import type { Role } from "~/types/admin";
 export default function RolesList() {
   return (
     <CrudPage<Role>
-      title="Roles"
+      title="Роли"
       apiPath="/roles"
       columns={[
         { key: "id", label: "ID" },
-        { key: "name", label: "Name" },
-        { key: "description", label: "Description" },
+        { key: "name", label: "Название" },
+        { key: "description", label: "Описание" },
       ]}
       fields={[
-        { key: "name", label: "Name", type: "text", required: true },
-        { key: "description", label: "Description", type: "text" },
+        { key: "name", label: "Название", type: "text", required: true },
+        { key: "description", label: "Описание", type: "text" },
       ]}
     />
   );

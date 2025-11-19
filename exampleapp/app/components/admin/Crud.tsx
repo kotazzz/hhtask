@@ -60,7 +60,7 @@ export function CrudPage<T extends { id: number }>({
       setItems(res.data.items);
       setTotal(res.data.total);
     } catch (err: any) {
-      setError(err.message || "Failed to fetch data");
+      setError(err.message || "Не удалось загрузить данные");
     } finally {
       setLoading(false);
     }
@@ -85,12 +85,12 @@ export function CrudPage<T extends { id: number }>({
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm("Are you sure?")) return;
+    if (!confirm("Вы уверены?")) return;
     try {
       await api.delete(`${apiPath}/${id}`);
       fetchData();
     } catch (err: any) {
-      alert(err.message || "Failed to delete");
+      alert(err.message || "Не удалось удалить");
     }
   };
 
@@ -112,12 +112,12 @@ export function CrudPage<T extends { id: number }>({
       setView("list");
       fetchData();
     } catch (err: any) {
-      setError(err.response?.data?.detail || err.message || "Operation failed");
+      setError(err.response?.data?.detail || err.message || "Операция не удалась");
     }
   };
 
   if (loading && view === "list" && items.length === 0) {
-    return <div className="p-4 text-gray-500 dark:text-gray-400">Loading...</div>;
+    return <div className="p-4 text-gray-500 dark:text-gray-400">Загрузка...</div>;
   }
 
   return (
@@ -129,7 +129,7 @@ export function CrudPage<T extends { id: number }>({
             onClick={handleCreate}
             className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors"
           >
-            New {title.slice(0, -1)}
+            Создать
           </button>
         )}
         {view === "form" && (
@@ -137,7 +137,7 @@ export function CrudPage<T extends { id: number }>({
             onClick={() => setView("list")}
             className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white text-sm"
           >
-            Cancel
+            Отмена
           </button>
         )}
       </div>
@@ -162,7 +162,7 @@ export function CrudPage<T extends { id: number }>({
                   </th>
                 ))}
                 <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  {(canEdit || canDelete) && "Actions"}
+                  {(canEdit || canDelete) && "Действия"}
                 </th>
               </tr>
             </thead>
@@ -183,7 +183,7 @@ export function CrudPage<T extends { id: number }>({
                         onClick={() => handleEdit(item)}
                         className="text-blue-600 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300 mr-4"
                       >
-                        Edit
+                        Редактировать
                       </button>
                     )}
                     {canDelete && (
@@ -191,7 +191,7 @@ export function CrudPage<T extends { id: number }>({
                         onClick={() => handleDelete(item.id)}
                         className="text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300"
                       >
-                        Delete
+                        Удалить
                       </button>
                     )}
                   </td>
@@ -203,7 +203,7 @@ export function CrudPage<T extends { id: number }>({
                     colSpan={columns.length + 1}
                     className="px-6 py-12 text-center text-gray-500 dark:text-gray-400"
                   >
-                    No items found
+                    Элементы не найдены
                   </td>
                 </tr>
               )}
@@ -231,7 +231,7 @@ export function CrudPage<T extends { id: number }>({
                     className="w-full rounded-md border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm p-2 border"
                     required={field.requiredOnCreate ? !editingItem : field.required}
                   >
-                    <option value="">Select...</option>
+                    <option value="">Выберите...</option>
                     {field.options?.map((opt) => (
                       <option key={opt.value} value={opt.value}>
                         {opt.label}
@@ -268,13 +268,13 @@ export function CrudPage<T extends { id: number }>({
               onClick={() => setView("list")}
               className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700"
             >
-              Cancel
+              Отмена
             </button>
             <button
               type="submit"
               className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
             >
-              Save
+              Сохранить
             </button>
           </div>
         </form>

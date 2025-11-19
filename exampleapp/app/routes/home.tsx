@@ -3,8 +3,8 @@ import { Link } from "react-router";
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "HHTask — Home" },
-    { name: "description", content: "Minimalist GitHub-style dashboard" },
+    { title: "HHTask — Главная" },
+    { name: "description", content: "Минималистичная панель управления в стиле GitHub" },
   ];
 }
 

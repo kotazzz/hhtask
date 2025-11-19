@@ -7,7 +7,7 @@ export default function Resources() {
   return (
     <div className="p-6">
       <CrudPage<Resource>
-        title="My Resources"
+        title="Мои ресурсы"
         apiPath="/resources"
         canCreate={false}
         canEdit={false}
@@ -15,7 +15,7 @@ export default function Resources() {
         columns={[
           { 
             key: "name", 
-            label: "Name",
+            label: "Название",
             render: (r) => (
               <Link 
                 to={`/resources/${r.id}`}
@@ -25,10 +25,10 @@ export default function Resources() {
               </Link>
             )
           },
-          { key: "description", label: "Description" },
+          { key: "description", label: "Описание" },
           { 
             key: "user_actions", 
-            label: "My Permissions",
+            label: "Мои права",
             render: (r) => r.user_actions !== undefined ? <PermissionBadges value={r.user_actions} /> : null
           }
         ]}

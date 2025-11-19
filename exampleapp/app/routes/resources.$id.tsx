@@ -19,13 +19,13 @@ export default function ResourceItems() {
     if (!id) return;
     api.get<Resource>(`/resources/${id}`)
       .then(res => setResource(res.data))
-      .catch(err => setError(err.message || "Failed to load resource"))
+      .catch(err => setError(err.message || "Не удалось загрузить ресурс"))
       .finally(() => setLoading(false));
   }, [id]);
 
-  if (loading) return <div className="p-6">Loading resource...</div>;
+  if (loading) return <div className="p-6">Загрузка ресурса...</div>;
   if (error) return <div className="p-6 text-red-600">{error}</div>;
-  if (!resource) return <div className="p-6">Resource not found</div>;
+  if (!resource) return <div className="p-6">Ресурс не найден</div>;
 
   const canCreate = !!(resource.user_actions && (resource.user_actions & PERMISSION_WRITE));
   const canDelete = !!(resource.user_actions && (resource.user_actions & PERMISSION_DELETE));
@@ -39,20 +39,20 @@ export default function ResourceItems() {
       </div>
 
       <CrudPage<ResourceItem>
-        title="Items"
+        title="Элементы"
         apiPath={`/resources/${id}/items`}
         canCreate={canCreate}
         canEdit={canEdit}
         canDelete={canDelete}
         columns={[
           { key: "id", label: "ID" },
-          { key: "name", label: "Name" },
-          { key: "value", label: "Value" },
-          { key: "extra_info", label: "Extra Info" },
+          { key: "name", label: "Название" },
+          { key: "value", label: "Значение" },
+          { key: "extra_info", label: "Доп. информация" },
         ]}
         fields={[
-          { key: "name", label: "Name", type: "text", required: true },
-          { key: "value", label: "Value", type: "text", required: true },
+          { key: "name", label: "Название", type: "text", required: true },
+          { key: "value", label: "Значение", type: "text", required: true },
         ]}
       />
     </div>

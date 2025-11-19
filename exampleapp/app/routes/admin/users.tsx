@@ -12,27 +12,27 @@ export default function UsersList() {
 
   return (
     <CrudPage<UserAdmin>
-      title="Users"
+      title="Пользователи"
       apiPath="/users"
       columns={[
         { key: "id", label: "ID" },
-        { key: "username", label: "Username" },
+        { key: "username", label: "Имя пользователя" },
         { key: "email", label: "Email" },
-        { key: "role_name", label: "Role" },
-        { key: "is_active", label: "Active", render: (u) => u.is_active ? "Yes" : "No" },
+        { key: "role_name", label: "Роль" },
+        { key: "is_active", label: "Активен", render: (u) => u.is_active ? "Да" : "Нет" },
       ]}
       fields={[
-        { key: "username", label: "Username", type: "text", required: true },
+        { key: "username", label: "Имя пользователя", type: "text", required: true },
         { key: "email", label: "Email", type: "email", required: true },
-        { key: "password", label: "Password", type: "password", requiredOnCreate: true },
+        { key: "password", label: "Пароль", type: "password", requiredOnCreate: true },
         { 
           key: "role_id", 
-          label: "Role", 
+          label: "Роль", 
           type: "select", 
           required: true,
           options: roles.map(r => ({ label: r.name, value: r.id }))
         },
-        { key: "is_active", label: "Active", type: "checkbox" },
+        { key: "is_active", label: "Активен", type: "checkbox" },
       ]}
       transformPayload={(data) => ({
         ...data,
