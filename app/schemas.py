@@ -1,154 +1,114 @@
 from datetime import datetime
-from typing import Optional
+from typing import Optional, TypeVar, Generic
 from pydantic import BaseModel, EmailStr, Field
 
+class Timestamped(BaseModel):
+    created_at: datetime
+    updated_at: datetime
 
-class RegisterRequest(BaseModel):
-	username: str = Field(..., min_length=3, max_length=50)
-	email: EmailStr
-	password: str = Field(..., min_length=6, max_length=128)
+class DBModel(Timestamped):
+    """Базовая модель для ответов из БД, содержащая ID и таймштампы"""
+    id: int
 
+class NamedBase(BaseModel):
+    """Миксин для сущностей с именем и описанием (Create/Response)"""
+    name: str = Field(..., min_length=1, max_length=50)
+    description: Optional[str] = Field(None, max_length=500)
 
-class LoginRequest(BaseModel):
-	username: str = Field(..., min_length=3, max_length=50)
-	password: str = Field(..., min_length=6, max_length=128)
+class NamedUpdateBase(BaseModel):
+    """Миксин для обновления сущностей с именем и описанием"""
+    name: Optional[str] = Field(None, min_length=1, max_length=50)
+    description: Optional[str] = Field(None, max_length=500)
+class Paginated[T](BaseModel):
+    total: int
+    limit: int
+    offset: int
+    items: list[T]
 
+class AuthBase(BaseModel):
+    username: str = Field(..., min_length=3, max_length=50)
+
+class RegisterRequest(AuthBase):
+    email: EmailStr
+    password: str = Field(..., min_length=6, max_length=128)
+
+class LoginRequest(AuthBase):
+    password: str = Field(..., min_length=6, max_length=128)
 
 class TokenResponse(BaseModel):
-	access_token: str
-	refresh_token: str
-	token_type: str = "bearer"
+    access_token: str
+    refresh_token: str
+    token_type: str = "bearer"
 
-
-class ProfileResponse(BaseModel):
-	id: int
-	username: str
-	email: EmailStr
-	is_active: bool
-	role: str
-
+class ProfileResponse(AuthBase):
+    id: int
+    email: EmailStr
+    is_active: bool
+    role: str
 
 class ProfileUpdateRequest(BaseModel):
-	username: Optional[str] = Field(None, min_length=3, max_length=50)
-	email: Optional[EmailStr] = None
-
+    username: Optional[str] = Field(None, min_length=3, max_length=50)
+    email: Optional[EmailStr] = None
 
 class ChangePasswordRequest(BaseModel):
-	current_password: str = Field(..., min_length=6, max_length=128)
-	new_password: str = Field(..., min_length=6, max_length=128)
-
+    current_password: str = Field(..., min_length=6, max_length=128)
+    new_password: str = Field(..., min_length=6, max_length=128)
 
 class RefreshRequest(BaseModel):
-	refresh_token: str = Field(..., min_length=10)
+    refresh_token: str = Field(..., min_length=10)
 
+class ResourceCreate(NamedBase):
+    pass
 
-class ResourceCreate(BaseModel):
-	name: str = Field(..., min_length=1, max_length=50)
-	description: Optional[str] = Field(None, max_length=500)
+class ResourceUpdate(NamedUpdateBase):
+    pass
 
+class ResourceResponse(NamedBase, DBModel):
+    pass
 
-class ResourceUpdate(BaseModel):
-	name: Optional[str] = Field(None, min_length=1, max_length=50)
-	description: Optional[str] = Field(None, max_length=500)
+class RoleCreate(NamedBase):
+    pass
 
+class RoleUpdate(NamedUpdateBase):
+    pass
 
-class ResourceResponse(BaseModel):
-	id: int
-	name: str
-	description: Optional[str]
-	created_at: datetime
-	updated_at: datetime
+class RoleResponse(NamedBase, DBModel):
+    pass
 
+class PermissionBase(BaseModel):
+    role_id: int
+    resource_id: int
+    actions: int
 
-class ResourceListResponse(BaseModel):
-	total: int
-	limit: int
-	offset: int
-	items: list[ResourceResponse]
-
-
-class RoleCreate(BaseModel):
-	name: str = Field(..., min_length=1, max_length=50)
-	description: Optional[str] = Field(None, max_length=500)
-
-
-class RoleUpdate(BaseModel):
-	name: Optional[str] = Field(None, min_length=1, max_length=50)
-	description: Optional[str] = Field(None, max_length=500)
-
-
-class RoleResponse(BaseModel):
-	id: int
-	name: str
-	description: Optional[str]
-	created_at: datetime
-	updated_at: datetime
-
-
-class RoleListResponse(BaseModel):
-	total: int
-	limit: int
-	offset: int
-	items: list[RoleResponse]
-
-
-class PermissionCreate(BaseModel):
-	role_id: int
-	resource_id: int
-	actions: int
-
+class PermissionCreate(PermissionBase):
+    pass
 
 class PermissionUpdate(BaseModel):
-	role_id: Optional[int] = None
-	resource_id: Optional[int] = None
-	actions: Optional[int] = None
+    role_id: Optional[int] = None
+    resource_id: Optional[int] = None
+    actions: Optional[int] = None
 
+class PermissionResponse(PermissionBase, DBModel):
+    pass
 
-class PermissionResponse(BaseModel):
-	id: int
-	role_id: int
-	resource_id: int
-	actions: int
-	created_at: datetime
-	updated_at: datetime
+class UserAdminBase(AuthBase):
+    email: EmailStr
+    role_id: int
+    is_active: bool = True
 
+class UserAdminCreate(UserAdminBase):
+    password: str = Field(..., min_length=6, max_length=128)
 
-class PermissionListResponse(BaseModel):
-	total: int
-	limit: int
-	offset: int
-	items: list[PermissionResponse]
+class UserAdminUpdate(ProfileUpdateRequest):
+    """Наследуем username/email от профиля, добавляем админские поля"""
+    password: Optional[str] = Field(None, min_length=6, max_length=128)
+    role_id: Optional[int] = None
+    is_active: Optional[bool] = None
 
+class UserAdminResponse(UserAdminBase, DBModel):
+    role_name: str
 
-class UserAdminCreate(BaseModel):
-	username: str = Field(..., min_length=3, max_length=50)
-	email: EmailStr
-	password: str = Field(..., min_length=6, max_length=128)
-	role_id: int
-	is_active: bool = True
-
-
-class UserAdminUpdate(BaseModel):
-	username: Optional[str] = Field(None, min_length=3, max_length=50)
-	email: Optional[EmailStr] = None
-	password: Optional[str] = Field(None, min_length=6, max_length=128)
-	role_id: Optional[int] = None
-	is_active: Optional[bool] = None
-
-
-class UserAdminResponse(BaseModel):
-	id: int
-	username: str
-	email: EmailStr
-	role_id: int
-	role_name: str
-	is_active: bool
-	created_at: datetime
-	updated_at: datetime
-
-
-class UserAdminListResponse(BaseModel):
-	total: int
-	limit: int
-	offset: int
-	items: list[UserAdminResponse]
+ResourceListResponse = Paginated[ResourceResponse]
+RoleListResponse = Paginated[RoleResponse]
+PermissionListResponse = Paginated[PermissionResponse]
+UserAdminListResponse = Paginated[UserAdminResponse]
