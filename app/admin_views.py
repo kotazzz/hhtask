@@ -68,7 +68,7 @@ resources_router = APIRouter(
 )
 
 
-@resources_router.post("/", response_model=schemas.ResourceResponse, status_code=status.HTTP_201_CREATED)
+@resources_router.post("", response_model=schemas.ResourceResponse, status_code=status.HTTP_201_CREATED)
 async def create_resource(payload: schemas.ResourceCreate):
     try:
         resource = await service.create_resource(payload.name, payload.description)
@@ -86,7 +86,7 @@ async def read_resource(resource_id: int):
     return _resource_out(resource)
 
 
-@resources_router.get("/", response_model=schemas.ResourceListResponse)
+@resources_router.get("", response_model=schemas.ResourceListResponse)
 async def list_resources(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0)):
     total, items = await service.list_resources(limit, offset)
     return schemas.ResourceListResponse(
@@ -122,7 +122,7 @@ roles_router = APIRouter(
 )
 
 
-@roles_router.post("/", response_model=schemas.RoleResponse, status_code=status.HTTP_201_CREATED)
+@roles_router.post("", response_model=schemas.RoleResponse, status_code=status.HTTP_201_CREATED)
 async def create_role(payload: schemas.RoleCreate):
     try:
         role = await service.create_role(payload.name, payload.description)
@@ -140,7 +140,7 @@ async def read_role(role_id: int):
     return _role_out(role)
 
 
-@roles_router.get("/", response_model=schemas.RoleListResponse)
+@roles_router.get("", response_model=schemas.RoleListResponse)
 async def list_roles(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0)):
     total, items = await service.list_roles(limit, offset)
     return schemas.RoleListResponse(
@@ -176,7 +176,7 @@ permissions_router = APIRouter(
 )
 
 
-@permissions_router.post("/", response_model=schemas.PermissionResponse, status_code=status.HTTP_201_CREATED)
+@permissions_router.post("", response_model=schemas.PermissionResponse, status_code=status.HTTP_201_CREATED)
 async def create_permission(payload: schemas.PermissionCreate):
     try:
         permission = await service.create_permission(payload.role_id, payload.resource_id, payload.actions)
@@ -194,7 +194,7 @@ async def read_permission(permission_id: int):
     return _permission_out(permission)
 
 
-@permissions_router.get("/", response_model=schemas.PermissionListResponse)
+@permissions_router.get("", response_model=schemas.PermissionListResponse)
 async def list_permissions(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0)):
     total, items = await service.list_permissions(limit, offset)
     return schemas.PermissionListResponse(
@@ -235,7 +235,7 @@ users_router = APIRouter(
 )
 
 
-@users_router.post("/", response_model=schemas.UserAdminResponse, status_code=status.HTTP_201_CREATED)
+@users_router.post("", response_model=schemas.UserAdminResponse, status_code=status.HTTP_201_CREATED)
 async def create_user(payload: schemas.UserAdminCreate):
     try:
         user = await service.create_user_admin(
@@ -259,7 +259,7 @@ async def read_user(user_id: int):
     return _user_out(user)
 
 
-@users_router.get("/", response_model=schemas.UserAdminListResponse)
+@users_router.get("", response_model=schemas.UserAdminListResponse)
 async def list_users(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0)):
     total, items = await service.list_users(limit, offset)
     return schemas.UserAdminListResponse(

@@ -44,7 +44,7 @@ async def create_default_roles() -> Dict[str, Role]:
 async def ensure_super_admin_user(username: str, password: str, email: Optional[str] = None) -> User:
 	roles = await create_default_roles()
 	super_admin_role = roles[SUPER_ADMIN_ROLE]
-	resolved_email = email or f"{username}@superadmin.local"
+	resolved_email = email or f"{username}@example.com"
 	user = await User.get_or_none(username=username)
 	if user:
 		if await User.filter(email=resolved_email).exclude(id=user.id).exists():
