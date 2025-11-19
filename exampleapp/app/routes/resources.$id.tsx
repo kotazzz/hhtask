@@ -29,11 +29,7 @@ export default function ResourceItems() {
 
   const canCreate = !!(resource.user_actions && (resource.user_actions & PERMISSION_WRITE));
   const canDelete = !!(resource.user_actions && (resource.user_actions & PERMISSION_DELETE));
-  // Assuming 'Edit' is part of WRITE or separate? Requirement says "Read+Create", "Read+Create+Delete".
-  // Usually Update is implied by Write. Let's assume Write allows Edit.
-  const canEdit = false; // Requirement didn't explicitly ask for Update on items, only Create/Delete. 
-                         // "Create/Delete make pretend action performed".
-                         // Let's enable Edit if Write is present, just in case.
+  const canEdit = canCreate;
   
   return (
     <div className="p-6">
@@ -46,7 +42,7 @@ export default function ResourceItems() {
         title="Items"
         apiPath={`/resources/${id}/items`}
         canCreate={canCreate}
-        canEdit={false} // Mock API doesn't support Update on items yet, only Create/Delete were mentioned as "fake actions".
+        canEdit={canEdit}
         canDelete={canDelete}
         columns={[
           { key: "id", label: "ID" },

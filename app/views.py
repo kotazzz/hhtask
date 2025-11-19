@@ -216,5 +216,38 @@ async def get_resource_details(
     if not (actions & PermissionActions.READ):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="forbidden")
         
-    resource.user_actions = actions
-    return schemas.ResourceResponse(**resource.__dict__, user_actions=actions)
+    return schemas.ResourceResponse(
+        id=resource.id,
+        name=resource.name,
+        description=resource.description,
+        created_at=resource.created_at,
+        updated_at=resource.updated_at,
+        user_actions=actions
+    )
+
+
+@resource_router.put("/{resource_id}/items/{item_id}", response_model=schemas.ResourceItem)
+async def update_resource_item(
+    resource_id: int,
+    item_id: int,
+    payload: schemas.ResourceItemCreate,
+    current_user: User = Depends(get_current_user)
+):
+    try:
+        has_perm = await service.check_permission(current_user, resource_id, PermissionActions.WRITE)
+    except ValueError as e:
+        if str(e) == "resource_not_found":
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="resource_not_found")
+        raise e
+        
+    if not has_perm:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="forbidden")
+
+    # Mock update
+    return {
+        "id": item_id,
+        "name": payload.name,
+        "value": payload.value,
+        "resource_id": resource_id,
+        "extra_info": f"Updated info {item_id}"
+    }
