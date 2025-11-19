@@ -466,18 +466,29 @@ async def list_available_resources(user: User, limit: int, offset: int) -> Tuple
         await user.fetch_related("role")
     
     if user.role.name == SUPER_ADMIN_ROLE:
-        return await list_resources(limit, offset)
+        # Super admin has all permissions (READ | WRITE | DELETE)
+        all_actions = PermissionActions.READ | PermissionActions.WRITE | PermissionActions.DELETE
+        total, resources = await list_resources(limit, offset)
+        for r in resources:
+            r.user_actions = all_actions.value
+        return total, resources
     
     # Filter permissions for the user's role that have READ access
     permissions = await Permission.filter(role=user.role).prefetch_related("resource")
     
-    # Filter in python or use complex query. Since permissions are likely few, python filter is fine or we can get resource IDs.
-    # We need resources where permission.actions has READ bit.
-    
-    allowed_resource_ids = [
-        p.resource_id for p in permissions 
+    allowed_perms = [
+        p for p in permissions 
         if p.actions & PermissionActions.READ.value
     ]
     
+    allowed_resource_ids = [p.resource_id for p in allowed_perms]
+    
     query = Resource.filter(id__in=allowed_resource_ids).order_by("id")
-    return await _paginate(query, limit, offset)
+    total, resources = await _paginate(query, limit, offset)
+    
+    # Map actions to resources
+    perm_map = {p.resource_id: p.actions for p in allowed_perms}
+    for r in resources:
+        r.user_actions = perm_map.get(r.id, 0)
+        
+    return total, resources

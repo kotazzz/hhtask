@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from app import schemas, service
 from app.dependencies import get_current_user
-from app.models import User, PermissionActions
+from app.models import User, PermissionActions, Permission
 
 
 router = APIRouter(prefix="/auth")
@@ -188,3 +188,33 @@ async def delete_resource_item(
 
     # Mock deletion - do nothing
     return None
+
+
+@resource_router.get("/{resource_id}", response_model=schemas.ResourceResponse)
+async def get_resource_details(
+    resource_id: int,
+    current_user: User = Depends(get_current_user)
+):
+    try:
+        # Check if resource exists
+        resource = await service.get_resource(resource_id)
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="not_found")
+
+    # Determine permissions
+    if not getattr(current_user, "role", None):
+        await current_user.fetch_related("role")
+    
+    actions = 0
+    if current_user.role.name == service.SUPER_ADMIN_ROLE:
+        actions = PermissionActions.READ | PermissionActions.WRITE | PermissionActions.DELETE
+    else:
+        perm = await Permission.get_or_none(role=current_user.role, resource=resource)
+        if perm:
+            actions = perm.actions
+    
+    if not (actions & PermissionActions.READ):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="forbidden")
+        
+    resource.user_actions = actions
+    return schemas.ResourceResponse(**resource.__dict__, user_actions=actions)

@@ -6,6 +6,8 @@ export default [
 	route("login", "routes/login.tsx"),
 	route("register", "routes/register.tsx"),
 	route("change-password", "routes/change-password.tsx"),
+	route("resources", "routes/resources.tsx"),
+	route("resources/:id", "routes/resources.$id.tsx"),
 
 	layout("routes/admin/layout.tsx", [
 		route("admin/resources", "routes/admin/resources.tsx"),

@@ -30,6 +30,9 @@ interface CrudPageProps<T> {
   columns: Column<T>[];
   fields: Field<T>[];
   transformPayload?: (data: any) => any;
+  canCreate?: boolean;
+  canEdit?: boolean;
+  canDelete?: boolean;
 }
 
 export function CrudPage<T extends { id: number }>({
@@ -38,6 +41,9 @@ export function CrudPage<T extends { id: number }>({
   columns,
   fields,
   transformPayload,
+  canCreate = true,
+  canEdit = true,
+  canDelete = true,
 }: CrudPageProps<T>) {
   const [items, setItems] = useState<T[]>([]);
   const [total, setTotal] = useState(0);
@@ -118,7 +124,7 @@ export function CrudPage<T extends { id: number }>({
     <div className="space-y-4">
       <div className="flex justify-between items-center">
         <h2 className="text-2xl font-semibold text-gray-900 dark:text-white">{title}</h2>
-        {view === "list" && (
+        {view === "list" && canCreate && (
           <button
             onClick={handleCreate}
             className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors"
@@ -156,7 +162,7 @@ export function CrudPage<T extends { id: number }>({
                   </th>
                 ))}
                 <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  Actions
+                  {(canEdit || canDelete) && "Actions"}
                 </th>
               </tr>
             </thead>
@@ -172,18 +178,22 @@ export function CrudPage<T extends { id: number }>({
                     </td>
                   ))}
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                    <button
-                      onClick={() => handleEdit(item)}
-                      className="text-blue-600 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300 mr-4"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      onClick={() => handleDelete(item.id)}
-                      className="text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300"
-                    >
-                      Delete
-                    </button>
+                    {canEdit && (
+                      <button
+                        onClick={() => handleEdit(item)}
+                        className="text-blue-600 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300 mr-4"
+                      >
+                        Edit
+                      </button>
+                    )}
+                    {canDelete && (
+                      <button
+                        onClick={() => handleDelete(item.id)}
+                        className="text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300"
+                      >
+                        Delete
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}

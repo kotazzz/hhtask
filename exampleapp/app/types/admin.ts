@@ -4,6 +4,15 @@ export interface Resource {
   description: string;
   created_at: string;
   updated_at: string;
+  user_actions?: number;
+}
+
+export interface ResourceItem {
+  id: number;
+  name: string;
+  value: string;
+  resource_id: number;
+  extra_info?: string;
 }
 
 export interface Role {

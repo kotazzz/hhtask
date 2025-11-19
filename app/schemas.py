@@ -64,7 +64,7 @@ class ResourceUpdate(NamedUpdateBase):
     pass
 
 class ResourceResponse(NamedBase, DBModel):
-    pass
+    user_actions: Optional[int] = None
 
 class RoleCreate(NamedBase):
     pass
