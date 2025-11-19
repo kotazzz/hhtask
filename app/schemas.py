@@ -122,3 +122,17 @@ class PermissionActionSchema(BaseModel):
 
 class PermissionActionsResponse(BaseModel):
     actions: list[PermissionActionSchema]
+
+class ResourceItem(BaseModel):
+    id: int
+    name: str
+    value: str
+    resource_id: int
+    extra_info: Optional[str] = None
+
+class ResourceItemCreate(BaseModel):
+    name: str
+    value: str
+
+class ResourceItemListResponse(Paginated[ResourceItem]):
+    pass

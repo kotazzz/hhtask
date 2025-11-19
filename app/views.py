@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from app import schemas, service
 from app.dependencies import get_current_user
-from app.models import User
+from app.models import User, PermissionActions
 
 
 router = APIRouter(prefix="/auth")
@@ -81,3 +81,110 @@ async def refresh(payload: schemas.RefreshRequest):
 	except ValueError as exc:
 		raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(exc))
 	return tokens
+
+
+resource_router = APIRouter(prefix="/resources")
+
+
+@resource_router.get("", response_model=schemas.ResourceListResponse)
+async def list_my_resources(
+    limit: int = 10,
+    offset: int = 0,
+    current_user: User = Depends(get_current_user)
+):
+    total, items = await service.list_available_resources(current_user, limit, offset)
+    return schemas.ResourceListResponse(
+        total=total,
+        limit=limit,
+        offset=offset,
+        items=[schemas.ResourceResponse(**item.__dict__) for item in items]
+    )
+
+
+@resource_router.get("/{resource_id}/items", response_model=schemas.ResourceItemListResponse)
+async def list_resource_items(
+    resource_id: int,
+    limit: int = 10,
+    offset: int = 0,
+    current_user: User = Depends(get_current_user)
+):
+    try:
+        has_perm = await service.check_permission(current_user, resource_id, PermissionActions.READ)
+    except ValueError as e:
+        if str(e) == "resource_not_found":
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="resource_not_found")
+        raise e
+    
+    if not has_perm:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="forbidden")
+
+    total, items = service.generate_mock_items(resource_id, limit, offset)
+    return schemas.ResourceItemListResponse(
+        total=total,
+        limit=limit,
+        offset=offset,
+        items=[schemas.ResourceItem(**item) for item in items]
+    )
+
+
+@resource_router.get("/{resource_id}/items/{item_id}", response_model=schemas.ResourceItem)
+async def get_resource_item(
+    resource_id: int,
+    item_id: int,
+    current_user: User = Depends(get_current_user)
+):
+    try:
+        has_perm = await service.check_permission(current_user, resource_id, PermissionActions.READ)
+    except ValueError as e:
+        if str(e) == "resource_not_found":
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="resource_not_found")
+        raise e
+        
+    if not has_perm:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="forbidden")
+
+    item = service.get_mock_item(resource_id, item_id)
+    if not item:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="item_not_found")
+    
+    return schemas.ResourceItem(**item)
+
+
+@resource_router.post("/{resource_id}/items", status_code=status.HTTP_201_CREATED)
+async def create_resource_item(
+    resource_id: int,
+    payload: schemas.ResourceItemCreate,
+    current_user: User = Depends(get_current_user)
+):
+    try:
+        has_perm = await service.check_permission(current_user, resource_id, PermissionActions.WRITE)
+    except ValueError as e:
+        if str(e) == "resource_not_found":
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="resource_not_found")
+        raise e
+        
+    if not has_perm:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="forbidden")
+
+    # Mock creation - do nothing but return success
+    return {"status": "created", "id": 101, "name": payload.name}
+
+
+@resource_router.delete("/{resource_id}/items/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_resource_item(
+    resource_id: int,
+    item_id: int,
+    current_user: User = Depends(get_current_user)
+):
+    try:
+        has_perm = await service.check_permission(current_user, resource_id, PermissionActions.DELETE)
+    except ValueError as e:
+        if str(e) == "resource_not_found":
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="resource_not_found")
+        raise e
+        
+    if not has_perm:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="forbidden")
+
+    # Mock deletion - do nothing
+    return None

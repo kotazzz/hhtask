@@ -409,3 +409,75 @@ async def delete_user_admin(user_id: int) -> None:
 	if user.role.name in PROTECTED_ROLE_NAMES:
 		raise ValueError("role_protected")
 	await user.delete()
+
+
+# Resource Access & Mock Data
+async def check_permission(user: User, resource_id: int, action: PermissionActions) -> bool:
+    if not getattr(user, "role", None):
+        await user.fetch_related("role")
+    
+    if user.role.name == SUPER_ADMIN_ROLE:
+        return True
+
+    # Check if resource exists first (as per requirement: 404 if not found)
+    if not await Resource.filter(id=resource_id).exists():
+        raise ValueError("resource_not_found")
+
+    # Check permission
+    permission = await Permission.get_or_none(role=user.role, resource_id=resource_id)
+    if not permission:
+        return False
+    
+    return bool(permission.actions & action.value)
+
+
+def generate_mock_items(resource_id: int, limit: int, offset: int) -> Tuple[int, List[Dict]]:
+    # Mock data generation
+    total = 100  # Fixed total for mock
+    items = []
+    # Adjust range to simulate pagination
+    start = offset
+    end = min(offset + limit, total)
+    
+    for i in range(start, end):
+        items.append({
+            "id": i + 1,
+            "name": f"Resource {resource_id} Item #{i + 1}",
+            "value": f"Value {i + 1} for Res {resource_id}",
+            "resource_id": resource_id,
+            "extra_info": f"Extra info {i + 1}"
+        })
+    
+    return total, items
+
+def get_mock_item(resource_id: int, item_id: int) -> Optional[Dict]:
+    if item_id < 1 or item_id > 100:
+        return None
+    return {
+        "id": item_id,
+        "name": f"Resource {resource_id} Item #{item_id}",
+        "value": f"Value {item_id} for Res {resource_id}",
+        "resource_id": resource_id,
+        "extra_info": f"Extra info {item_id}"
+    }
+
+async def list_available_resources(user: User, limit: int, offset: int) -> Tuple[int, List[Resource]]:
+    if not getattr(user, "role", None):
+        await user.fetch_related("role")
+    
+    if user.role.name == SUPER_ADMIN_ROLE:
+        return await list_resources(limit, offset)
+    
+    # Filter permissions for the user's role that have READ access
+    permissions = await Permission.filter(role=user.role).prefetch_related("resource")
+    
+    # Filter in python or use complex query. Since permissions are likely few, python filter is fine or we can get resource IDs.
+    # We need resources where permission.actions has READ bit.
+    
+    allowed_resource_ids = [
+        p.resource_id for p in permissions 
+        if p.actions & PermissionActions.READ.value
+    ]
+    
+    query = Resource.filter(id__in=allowed_resource_ids).order_by("id")
+    return await _paginate(query, limit, offset)
