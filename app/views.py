@@ -1,30 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException, Header, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from app import schemas, service
-from app.security import decode_token, is_token_version_valid
+from app.dependencies import get_current_user
 from app.models import User
 
 
 router = APIRouter(prefix="/auth")
-
-
-async def get_current_user(authorization: str = Header(...)) -> User:
-	if not authorization.startswith("Bearer "):
-		raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="invalid_token")
-	token = authorization.split(" ", 1)[1]
-	try:
-		decoded = decode_token(token)
-	except Exception:
-		raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="invalid_token")
-	if decoded.get("type") != "access":
-		raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="invalid_token")
-	user_id = int(decoded.get("sub", 0))
-	user = await User.get_or_none(id=user_id)
-	if not user or not user.is_active:
-		raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="invalid_token")
-	if not is_token_version_valid(decoded, user.token_version):
-		raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="invalid_token")
-	return user
 
 
 @router.post("/register", response_model=schemas.TokenResponse, status_code=status.HTTP_201_CREATED)

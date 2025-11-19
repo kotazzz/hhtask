@@ -1,10 +1,21 @@
-from typing import Dict, Optional
+from typing import Dict, List, Optional, Tuple
+
+from tortoise.queryset import QuerySet
 
 from app.models import Permission, PermissionActions, Resource, Role, User
 from app.security import create_token_pair, get_password_hash, verify_password, decode_token, is_token_version_valid
 
 DEFAULT_USER_ROLE = "User"
 DEFAULT_ADMIN_ROLE = "Admin"
+SUPER_ADMIN_ROLE = "SuperAdmin"
+
+PROTECTED_ROLE_NAMES = {SUPER_ADMIN_ROLE}
+
+SYSTEM_ROLE_RULES = {
+	DEFAULT_USER_ROLE: {"grant_all_resources": False},
+	DEFAULT_ADMIN_ROLE: {"grant_all_resources": True},
+	SUPER_ADMIN_ROLE: {"grant_all_resources": False},
+}
 
 ADMIN_ACTIONS_MASK = 0
 for action in PermissionActions:
@@ -13,19 +24,49 @@ for action in PermissionActions:
 
 async def create_default_roles() -> Dict[str, Role]:
 	roles: Dict[str, Role] = {}
-	for name in (DEFAULT_USER_ROLE, DEFAULT_ADMIN_ROLE):
+	cached_resources: Optional[List[Resource]] = None
+	for name, rule in SYSTEM_ROLE_RULES.items():
 		role = await Role.get_or_none(name=name)
 		if role is None:
 			role = await Role.create(name=name)
-			if name == DEFAULT_ADMIN_ROLE:
-				resources = await Resource.all()
-				if resources:
+			if rule["grant_all_resources"]:
+				if cached_resources is None:
+					cached_resources = await Resource.all()
+				if cached_resources:
 					await Permission.bulk_create(
-						[Permission(role=role, resource=r, actions=ADMIN_ACTIONS_MASK) for r in resources],
+						[Permission(role=role, resource=r, actions=ADMIN_ACTIONS_MASK) for r in cached_resources],
 						ignore_conflicts=True,
 					)
 		roles[name] = role
 	return roles
+
+
+async def ensure_super_admin_user(username: str, password: str, email: Optional[str] = None) -> User:
+	roles = await create_default_roles()
+	super_admin_role = roles[SUPER_ADMIN_ROLE]
+	resolved_email = email or f"{username}@superadmin.local"
+	user = await User.get_or_none(username=username)
+	if user:
+		if await User.filter(email=resolved_email).exclude(id=user.id).exists():
+			raise ValueError("email_taken")
+		user.email = resolved_email
+		user.role = super_admin_role
+		user.is_active = True
+		user.hashed_password = get_password_hash(password)
+		user.token_version += 1
+		await user.save()
+		await user.fetch_related("role")
+		return user
+	if await User.filter(email=resolved_email).exists():
+		raise ValueError("email_taken")
+	user = await User.create(
+		username=username,
+		email=resolved_email,
+		hashed_password=get_password_hash(password),
+		role=super_admin_role,
+	)
+	await user.fetch_related("role")
+	return user
 
 
 async def register_user(username: str, email: str, password: str) -> User:
@@ -119,3 +160,252 @@ async def refresh_tokens(refresh_token: str) -> Dict[str, str]:
 	if not is_token_version_valid(decoded, user.token_version):
 		raise ValueError("invalid_refresh")
 	return await issue_token_pair(user)
+
+
+async def _paginate(query: QuerySet, limit: int, offset: int) -> Tuple[int, List]:
+	total = await query.count()
+	items = await query.offset(offset).limit(limit)
+	return total, list(items)
+
+
+# Resource CRUD
+async def create_resource(name: str, description: Optional[str] = None) -> Resource:
+	if await Resource.filter(name=name).exists():
+		raise ValueError("resource_exists")
+	return await Resource.create(name=name, description=description)
+
+
+async def get_resource(resource_id: int) -> Resource:
+	resource = await Resource.get_or_none(id=resource_id)
+	if not resource:
+		raise ValueError("not_found")
+	return resource
+
+
+async def list_resources(limit: int, offset: int) -> Tuple[int, List[Resource]]:
+	query = Resource.all().order_by("id")
+	return await _paginate(query, limit, offset)
+
+
+async def update_resource(resource_id: int, *, name: Optional[str] = None, description: Optional[str] = None) -> Resource:
+	resource = await get_resource(resource_id)
+	if name and name != resource.name and await Resource.filter(name=name).exists():
+		raise ValueError("resource_exists")
+	if name:
+		resource.name = name
+	if description is not None:
+		resource.description = description
+	await resource.save()
+	return resource
+
+
+async def delete_resource(resource_id: int) -> None:
+	resource = await get_resource(resource_id)
+	await resource.delete()
+
+
+# Role CRUD
+async def create_role(name: str, description: Optional[str] = None) -> Role:
+	if name in SYSTEM_ROLE_RULES:
+		raise ValueError("role_protected")
+	if await Role.filter(name=name).exists():
+		raise ValueError("role_exists")
+	return await Role.create(name=name, description=description)
+
+
+async def get_role(role_id: int) -> Role:
+	role = await Role.get_or_none(id=role_id)
+	if not role:
+		raise ValueError("not_found")
+	return role
+
+
+async def list_roles(limit: int, offset: int) -> Tuple[int, List[Role]]:
+	query = Role.all().order_by("id")
+	return await _paginate(query, limit, offset)
+
+
+async def update_role(role_id: int, *, name: Optional[str] = None, description: Optional[str] = None) -> Role:
+	role = await get_role(role_id)
+	if role.name in PROTECTED_ROLE_NAMES:
+		raise ValueError("role_protected")
+	if name and name != role.name:
+		if name in SYSTEM_ROLE_RULES:
+			raise ValueError("role_protected")
+		if await Role.filter(name=name).exists():
+			raise ValueError("role_exists")
+		role.name = name
+	if description is not None:
+		role.description = description
+	await role.save()
+	return role
+
+
+async def delete_role(role_id: int) -> None:
+	role = await get_role(role_id)
+	if role.name in PROTECTED_ROLE_NAMES:
+		raise ValueError("role_protected")
+	if await User.filter(role=role).exists():
+		raise ValueError("role_in_use")
+	await role.delete()
+
+
+# Permission CRUD
+async def create_permission(role_id: int, resource_id: int, actions: int) -> Permission:
+	role = await Role.get_or_none(id=role_id)
+	resource = await Resource.get_or_none(id=resource_id)
+	if not role or not resource:
+		raise ValueError("not_found")
+	if role.name in PROTECTED_ROLE_NAMES:
+		raise ValueError("role_protected")
+	if await Permission.filter(role=role, resource=resource).exists():
+		raise ValueError("permission_exists")
+	permission = await Permission.create(role=role, resource=resource, actions=actions)
+	await permission.fetch_related("role", "resource")
+	return permission
+
+
+async def get_permission(permission_id: int) -> Permission:
+	permission = await Permission.get_or_none(id=permission_id).prefetch_related("role", "resource")
+	if not permission:
+		raise ValueError("not_found")
+	return permission
+
+
+async def list_permissions(limit: int, offset: int) -> Tuple[int, List[Permission]]:
+	query = Permission.all().prefetch_related("role", "resource").order_by("id")
+	return await _paginate(query, limit, offset)
+
+
+async def update_permission(
+	permission_id: int,
+	*,
+	role_id: Optional[int] = None,
+	resource_id: Optional[int] = None,
+	actions: Optional[int] = None,
+) -> Permission:
+	permission = await Permission.get_or_none(id=permission_id)
+	if not permission:
+		raise ValueError("not_found")
+	await permission.fetch_related("role", "resource")
+	if permission.role.name in PROTECTED_ROLE_NAMES:
+		raise ValueError("role_protected")
+	if role_id and role_id != permission.role_id:
+		new_role = await Role.get_or_none(id=role_id)
+		if not new_role:
+			raise ValueError("not_found")
+		if new_role.name in PROTECTED_ROLE_NAMES:
+			raise ValueError("role_protected")
+		permission.role = new_role
+	if resource_id and resource_id != permission.resource_id:
+		new_resource = await Resource.get_or_none(id=resource_id)
+		if not new_resource:
+			raise ValueError("not_found")
+		permission.resource = new_resource
+	if await Permission.filter(role=permission.role, resource=permission.resource).exclude(id=permission.id).exists():
+		raise ValueError("permission_exists")
+	if actions is not None:
+		permission.actions = actions
+	await permission.save()
+	await permission.fetch_related("role", "resource")
+	return permission
+
+
+async def delete_permission(permission_id: int) -> None:
+	permission = await Permission.get_or_none(id=permission_id)
+	if not permission:
+		raise ValueError("not_found")
+	await permission.fetch_related("role")
+	if permission.role.name in PROTECTED_ROLE_NAMES:
+		raise ValueError("role_protected")
+	await permission.delete()
+
+
+# Admin user CRUD
+async def create_user_admin(
+	username: str,
+	email: str,
+	password: str,
+	role_id: int,
+	is_active: bool = True,
+) -> User:
+	if await User.filter(username=username).exists():
+		raise ValueError("username_taken")
+	if await User.filter(email=email).exists():
+		raise ValueError("email_taken")
+	role = await Role.get_or_none(id=role_id)
+	if not role:
+		raise ValueError("role_not_found")
+	if role.name in PROTECTED_ROLE_NAMES:
+		raise ValueError("role_protected")
+	user = await User.create(
+		username=username,
+		email=email,
+		hashed_password=get_password_hash(password),
+		role=role,
+		is_active=is_active,
+	)
+	await user.fetch_related("role")
+	return user
+
+
+async def get_user_admin(user_id: int) -> User:
+	user = await User.get_or_none(id=user_id).prefetch_related("role")
+	if not user:
+		raise ValueError("not_found")
+	return user
+
+
+async def list_users(limit: int, offset: int) -> Tuple[int, List[User]]:
+	query = User.all().prefetch_related("role").order_by("id")
+	return await _paginate(query, limit, offset)
+
+
+async def update_user_admin(
+	user_id: int,
+	*,
+	username: Optional[str] = None,
+	email: Optional[str] = None,
+	password: Optional[str] = None,
+	role_id: Optional[int] = None,
+	is_active: Optional[bool] = None,
+) -> User:
+	user = await User.get_or_none(id=user_id)
+	if not user:
+		raise ValueError("not_found")
+	await user.fetch_related("role")
+	if user.role.name in PROTECTED_ROLE_NAMES and (role_id or username or email or is_active is not None or password):
+		raise ValueError("role_protected")
+	if username and username != user.username:
+		if await User.filter(username=username).exists():
+			raise ValueError("username_taken")
+		user.username = username
+	if email and email != user.email:
+		if await User.filter(email=email).exists():
+			raise ValueError("email_taken")
+		user.email = email
+	if role_id and role_id != user.role_id:
+		role = await Role.get_or_none(id=role_id)
+		if not role:
+			raise ValueError("role_not_found")
+		if role.name in PROTECTED_ROLE_NAMES:
+			raise ValueError("role_protected")
+		user.role = role
+	if password:
+		user.hashed_password = get_password_hash(password)
+		user.token_version += 1
+	if is_active is not None:
+		user.is_active = is_active
+	await user.save()
+	await user.fetch_related("role")
+	return user
+
+
+async def delete_user_admin(user_id: int) -> None:
+	user = await User.get_or_none(id=user_id)
+	if not user:
+		raise ValueError("not_found")
+	await user.fetch_related("role")
+	if user.role.name in PROTECTED_ROLE_NAMES:
+		raise ValueError("role_protected")
+	await user.delete()

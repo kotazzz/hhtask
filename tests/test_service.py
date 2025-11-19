@@ -1,7 +1,7 @@
 import pytest
 
 from app.models import Resource, Permission, User
-from app.service import DEFAULT_ADMIN_ROLE, DEFAULT_USER_ROLE
+from app.service import DEFAULT_ADMIN_ROLE, DEFAULT_USER_ROLE, SUPER_ADMIN_ROLE
 from app import service
 from app.security import decode_token
 
@@ -74,3 +74,16 @@ async def test_profile_crud_and_password_change_and_refresh(db):
 		await service.get_user_profile(user.id)
 	with pytest.raises(ValueError):
 		await service.refresh_tokens(new_tokens["refresh_token"])  # inactive now
+
+
+@pytest.mark.asyncio
+async def test_ensure_super_admin_user_and_role_guards(db):
+	await Resource.create(name="analytics")
+	user = await service.ensure_super_admin_user("root", "rootpass123", "root@example.com")
+	assert user.role.name == SUPER_ADMIN_ROLE
+	updated = await service.ensure_super_admin_user("root", "rootpass456", "root@example.com")
+	assert updated.token_version > user.token_version
+	with pytest.raises(ValueError):
+		await service.create_role(SUPER_ADMIN_ROLE)
+	with pytest.raises(ValueError):
+		await service.delete_role(user.role_id)

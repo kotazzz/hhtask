@@ -6,6 +6,12 @@ import uvicorn
 from app.db import init_db, close_db
 from app.config import settings
 from app.views import router as auth_router
+from app.admin_views import (
+    permissions_router,
+    resources_router,
+    roles_router,
+    users_router,
+)
 
 
 @asynccontextmanager
@@ -32,6 +38,10 @@ app.add_middleware(
 )
 
 app.include_router(auth_router)
+app.include_router(resources_router)
+app.include_router(roles_router)
+app.include_router(permissions_router)
+app.include_router(users_router)
 
 
 @app.get("/")
