@@ -39,6 +39,10 @@ async def db():
 async def client(db):
 	app = FastAPI()
 	app.include_router(auth_router)
+	# Include resource_router for user-facing resource operations
+	from app.views import resource_router
+	app.include_router(resource_router)
+	# Include admin routers
 	app.include_router(resources_router)
 	app.include_router(roles_router)
 	app.include_router(permissions_router)

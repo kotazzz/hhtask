@@ -92,3 +92,98 @@ async def test_profile_endpoints_and_password_change_and_refresh(client):
     assert deleted_profile.status_code == 401
     deleted_refresh_attempt = await client.post("/auth/refresh", json={"refresh_token": new_tokens["refresh_token"]})
     assert deleted_refresh_attempt.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_profile_update_email_and_error_cases(client):
+    # Create user
+    reg = await client.post("/auth/register", json={"username": "jane", "email": "jane@example.com", "password": "pass1234"})
+    assert reg.status_code == 201
+    tokens = reg.json()
+    access = tokens["access_token"]
+    
+    # Update email
+    update = await client.put("/auth/profile", json={"email": "newemail@example.com"}, headers={"Authorization": f"Bearer {access}"})
+    assert update.status_code == 200
+    assert update.json()["email"] == "newemail@example.com"
+    
+    # Try to take existing username
+    await client.post("/auth/register", json={"username": "other", "email": "other@example.com", "password": "pass1234"})
+    username_conflict = await client.put("/auth/profile", json={"username": "other"}, headers={"Authorization": f"Bearer {access}"})
+    assert username_conflict.status_code == 400
+    assert username_conflict.json()["detail"] == "username_taken"
+    
+    # Try to take existing email
+    email_conflict = await client.put("/auth/profile", json={"email": "other@example.com"}, headers={"Authorization": f"Bearer {access}"})
+    assert email_conflict.status_code == 400
+    assert email_conflict.json()["detail"] == "email_taken"
+
+
+@pytest.mark.asyncio
+async def test_change_password_error_cases(client):
+    # Create user
+    reg = await client.post("/auth/register", json={"username": "tom", "email": "tom@example.com", "password": "pass1234"})
+    tokens = reg.json()
+    access = tokens["access_token"]
+    
+    # Wrong current password
+    bad_pw = await client.post(
+        "/auth/change-password",
+        json={"current_password": "wrongpass", "new_password": "newpass123"},
+        headers={"Authorization": f"Bearer {access}"}
+    )
+    assert bad_pw.status_code == 400
+    assert bad_pw.json()["detail"] == "invalid_password"
+
+
+@pytest.mark.asyncio
+async def test_check_permission_with_service(client, super_admin_headers):
+    """Test permission checking through service layer"""
+    from app.models import Resource, Role, Permission, PermissionActions, User
+    from app.security import get_password_hash
+    from app import service
+    
+    # Create a resource
+    res = await client.post("/resources", json={"name": "testres", "description": "Test"}, headers=super_admin_headers)
+    assert res.status_code == 201
+    resource_id = res.json()["id"]
+    
+    # Create a role and user with limited permissions
+    role = await Role.create(name="viewer_svc")
+    resource = await Resource.get(id=resource_id)
+    perm = await Permission.create(role=role, resource=resource, actions=PermissionActions.READ.value)
+    
+    user = await User.create(username="viewersvc", email="viewersvc@example.com", hashed_password=get_password_hash("pass1234"), role=role)
+    
+    # Test check_permission via service
+    has_read = await service.check_permission(user, resource_id, PermissionActions.READ)
+    assert has_read
+    
+    has_write = await service.check_permission(user, resource_id, PermissionActions.WRITE)
+    assert not has_write
+    
+    has_delete = await service.check_permission(user, resource_id, PermissionActions.DELETE)
+    assert not has_delete
+
+
+@pytest.mark.asyncio
+async def test_mock_item_functions(client, super_admin_headers):
+    """Test mock data generation functions"""
+    from app import service
+    
+    # Test generate_mock_items
+    total, items = service.generate_mock_items(1, 10, 0)
+    assert total == 100
+    assert len(items) == 10
+    
+    # Test get_mock_item
+    item = service.get_mock_item(1, 50)
+    assert item is not None
+    assert item["id"] == 50
+    
+    # Test out of range
+    assert service.get_mock_item(1, 0) is None
+    assert service.get_mock_item(1, 101) is None
+
+
+
